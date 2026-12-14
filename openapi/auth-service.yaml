@@ -1,0 +1,131 @@
+openapi: 3.0.3
+info:
+  title: Auth Service API
+  version: 1.0.0
+  description: |
+    API de registro e inicio de sesión del servicio de autenticación.
+    El registro crea usuarios con el rol CUSTOMER. El login devuelve un
+    token JWT de tipo Bearer con una duración de 3600 segundos.
+servers:
+  - url: http://localhost:8085
+    description: Servidor local
+tags:
+  - name: Authentication
+    description: Registro de usuarios e inicio de sesión
+paths:
+  /api/v1/auth/register:
+    post:
+      tags:
+        - Authentication
+      operationId: register
+      summary: Registrar un usuario
+      description: Crea un usuario nuevo. El nombre de usuario debe ser único.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              username: alice
+              password: secure-password-123
+      responses:
+        '201':
+          description: Usuario registrado correctamente; no se devuelve contenido.
+        '400':
+          description: Solicitud inválida o campos que incumplen las validaciones.
+        '409':
+          description: Ya existe un usuario con ese nombre de usuario.
+        '500':
+          description: Error interno del servidor.
+  /api/v1/auth/login:
+    post:
+      tags:
+        - Authentication
+      operationId: login
+      summary: Iniciar sesión
+      description: Valida las credenciales y devuelve un token de acceso JWT.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              username: alice
+              password: secure-password-123
+      responses:
+        '200':
+          description: Autenticación correcta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+              example:
+                accessToken: eyJhbGciOiJSUzI1NiJ9...
+                tokenType: Bearer
+                expiresIn: 3600
+        '400':
+          description: Solicitud inválida o campos obligatorios vacíos.
+        '401':
+          description: Credenciales incorrectas o usuario deshabilitado.
+        '500':
+          description: Error interno del servidor.
+components:
+  schemas:
+    RegisterRequest:
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+          minLength: 1
+          pattern: '.*\S.*'
+          description: Nombre de usuario; debe ser único.
+          example: alice
+        password:
+          type: string
+          minLength: 12
+          maxLength: 128
+          pattern: '.*\S.*'
+          format: password
+          description: Contraseña de entre 12 y 128 caracteres.
+          example: secure-password-123
+    LoginRequest:
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+          minLength: 1
+          pattern: '.*\S.*'
+          example: alice
+        password:
+          type: string
+          minLength: 1
+          pattern: '.*\S.*'
+          format: password
+          example: secure-password-123
+    AuthResponse:
+      type: object
+      required:
+        - accessToken
+        - tokenType
+        - expiresIn
+      properties:
+        accessToken:
+          type: string
+          description: Token JWT firmado con RS256.
+        tokenType:
+          type: string
+          enum:
+            - Bearer
+        expiresIn:
+          type: integer
+          format: int64
+          description: Duración del token en segundos.
+          example: 3600
